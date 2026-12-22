@@ -211,27 +211,22 @@ const Terminal = {
 				await downloadFile(axsUrl, `${filesDir}/axs`, "AXS");
 			}
 			const archivePath = `${filesDir}/void.tar.xz`;
-			const tarPath = `${filesDir}/void.tar`;
 			logger("⬇️  Downloading Void Linux rootfs...");
 			await downloadFile(
 				`${VOID_DOWNLOAD_BASE}${architecture.fileName}`,
 				archivePath,
 				"Void Linux rootfs",
 			);
-			logger("🔐  Verifying rootfs integrity...");
-			await rootfsInstaller("prepare", [
-				archivePath,
-				tarPath,
-				architecture.sha256,
-			]);
 			logger("📁  Setting up directories...");
 			await ensureDir(`${filesDir}/.downloaded`);
 			const voidDir = `${filesDir}/void`;
 			await ensureDir(voidDir);
 			logger("📦  Extracting sandbox filesystem...");
-			await Executor.execute(
-				`tar --no-same-owner -xf ${tarPath} -C ${voidDir}`,
-			);
+			await rootfsInstaller("prepare", [
+				archivePath,
+				voidDir,
+				architecture.sha256,
+			]);
 			logger("⚙️  Applying basic configuration...");
 			await writeText(
 				`${voidDir}/etc/resolv.conf`,
@@ -242,7 +237,7 @@ const Terminal = {
 			await Executor.execute(
 				`mkdir -p ${voidDir}/usr/libexec && cp -f ${voidDir}/usr/bin/rm ${voidDir}/usr/libexec/acode-rm`,
 			);
-			await Executor.execute(`rm -f ${archivePath} ${tarPath}`);
+			await Executor.execute(`rm -f ${archivePath}`);
 			logger("✅  Extraction complete");
 			await ensureDir(`${filesDir}/.extracted`);
 			logger("⚙️  Updating sandbox environment...");

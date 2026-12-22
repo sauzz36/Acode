@@ -124,6 +124,7 @@ dependencies {
     implementation(libs.nanohttpd)
     implementation(libs.okhttp)
     implementation(libs.tukaani.xz)
+    implementation(libs.commons.compress)
     implementation(project(":proot"))
 
     //check product flavours
