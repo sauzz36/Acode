@@ -13,9 +13,9 @@ export const systemsServers: LspServerManifest[] = [
 			"--header-insertion=never",
 		],
 		checkCommand: "which clangd",
-		installer: installers.apk({
+		installer: installers.xbps({
 			executable: "clangd",
-			packages: ["clang-extra-tools"],
+			packages: ["clang-tools-extra"],
 		}),
 		enabled: false,
 	}),
@@ -26,7 +26,7 @@ export const systemsServers: LspServerManifest[] = [
 		command: "gopls",
 		args: ["serve"],
 		checkCommand: "which gopls",
-		installer: installers.apk({
+		installer: installers.xbps({
 			executable: "gopls",
 			packages: ["go", "gopls"],
 		}),
@@ -83,7 +83,7 @@ export const systemsServers: LspServerManifest[] = [
 		languages: ["rust"],
 		command: "rust-analyzer",
 		checkCommand: "which rust-analyzer",
-		installer: installers.apk({
+		installer: installers.xbps({
 			executable: "rust-analyzer",
 			packages: ["rust", "cargo", "rust-analyzer"],
 		}),

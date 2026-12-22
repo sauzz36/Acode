@@ -23,6 +23,7 @@ enum class ServiceName(val key: String) {
     SYSTEM("System"),
     EXECUTOR("Executor"),
     BACKGROUND_EXECUTOR("BackgroundExecutor"),
+    ROOTFS_INSTALLER("RootfsInstaller"),
     WEB_SOCKET("WebSocketPlugin"),
     ACODE_WEB_VIEW("AcodeWebView"),
     APP("App"),

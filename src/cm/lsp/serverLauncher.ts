@@ -344,15 +344,18 @@ function normalizeInstallSpec(server: LspServerDefinition) {
 				.map((entry) => String(entry || "").trim())
 				.filter(Boolean)
 		: [];
-	const kind =
+	const rawKind =
 		install.kind ||
 		(install.binaryPath ? "manual" : null) ||
-		(install.source === "apk" ? "apk" : null) ||
+		(install.source === "apk" || install.source === "xbps" ? "xbps" : null) ||
 		(install.source === "npm" ? "npm" : null) ||
 		(install.source === "pip" ? "pip" : null) ||
 		(install.source === "cargo" ? "cargo" : null) ||
 		(install.command ? "shell" : null) ||
 		"shell";
+	// Legacy manifests may still declare the Alpine "apk" kind; the sandbox
+	// now runs Void Linux, so package commands go through XBPS instead.
+	const kind = rawKind === "apk" ? "xbps" : rawKind;
 
 	return {
 		...install,
@@ -459,9 +462,9 @@ function buildUninstallCommand(server: LspServerDefinition): string | null {
 	}
 
 	switch (spec.kind) {
-		case "apk":
+		case "xbps":
 			return spec.packages.length
-				? `apk del ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`
+				? `xbps-remove -y ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`
 				: null;
 		case "npm": {
 			if (!spec.packages.length) return null;
@@ -500,15 +503,15 @@ function buildInstallCommand(
 	}
 
 	switch (spec.kind) {
-		case "apk":
+		case "xbps":
 			return spec.packages.length
-				? `apk add --no-cache ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`
+				? `xbps-install -Sy ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`
 				: null;
 		case "npm": {
 			if (!spec.packages.length) return null;
 			const npmCommand = spec.npmCommand || "npm";
 			const installFlags = spec.global !== false ? "install -g" : "install";
-			return `apk add --no-cache nodejs npm && ${npmCommand} ${installFlags} ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`;
+			return `xbps-install -Sy nodejs npm && ${npmCommand} ${installFlags} ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`;
 		}
 		case "pip": {
 			if (!spec.packages.length) return null;
@@ -517,11 +520,11 @@ function buildInstallCommand(
 				spec.breakSystemPackages !== false
 					? "PIP_BREAK_SYSTEM_PACKAGES=1 "
 					: "";
-			return `apk add --no-cache python3 py3-pip && ${breakPackages}${pipCommand} install ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`;
+			return `xbps-install -Sy python3 python3-pip && ${breakPackages}${pipCommand} install ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`;
 		}
 		case "cargo":
 			return spec.packages.length
-				? `apk add --no-cache rust cargo && cargo install ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`
+				? `xbps-install -Sy rust cargo && cargo install ${spec.packages.map((entry) => quoteArg(entry)).join(" ")}`
 				: null;
 		case "github-release": {
 			if (!spec.repo || !spec.binaryPath) return null;
@@ -533,10 +536,10 @@ function buildInstallCommand(
 			const downloadUrl = `https://github.com/${spec.repo}/releases/latest/download/$ASSET`;
 
 			if (spec.archiveType === "binary") {
-				return `apk add --no-cache curl && ARCH="$(uname -m)" && case "$ARCH" in\n${caseLines}\n\t*) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;\nesac && TMP_DIR="$(mktemp -d)" && cleanup() { rm -rf "$TMP_DIR"; } && trap cleanup EXIT && curl -fsSL "${downloadUrl}" -o ${archivePath} && install -Dm755 ${archivePath} ${installTarget}`;
+				return `xbps-install -Sy curl && ARCH="$(uname -m)" && case "$ARCH" in\n${caseLines}\n\t*) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;\nesac && TMP_DIR="$(mktemp -d)" && cleanup() { rm -rf "$TMP_DIR"; } && trap cleanup EXIT && curl -fsSL "${downloadUrl}" -o ${archivePath} && install -Dm755 ${archivePath} ${installTarget}`;
 			}
 
-			return `apk add --no-cache curl unzip && ARCH="$(uname -m)" && case "$ARCH" in\n${caseLines}\n\t*) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;\nesac && TMP_DIR="$(mktemp -d)" && cleanup() { rm -rf "$TMP_DIR"; } && trap cleanup EXIT && curl -fsSL "${downloadUrl}" -o ${archivePath} && unzip -oq ${archivePath} -d "$TMP_DIR" && install -Dm755 "$TMP_DIR"/${extractedFile} ${installTarget}`;
+			return `xbps-install -Sy curl unzip && ARCH="$(uname -m)" && case "$ARCH" in\n${caseLines}\n\t*) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;\nesac && TMP_DIR="$(mktemp -d)" && cleanup() { rm -rf "$TMP_DIR"; } && trap cleanup EXIT && curl -fsSL "${downloadUrl}" -o ${archivePath} && unzip -oq ${archivePath} -d "$TMP_DIR" && install -Dm755 "$TMP_DIR"/${extractedFile} ${installTarget}`;
 		}
 		case "manual":
 			return null;

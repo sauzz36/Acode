@@ -2,10 +2,34 @@ import { file, resolveLocalFileSystemURL } from "../file";
 import { FileEntry } from "../file/entries";
 import NativeFileReader from "../file/FileReader";
 import http from "../http/advanced-http";
+import bridge from "../bridge";
 import runtime from "../runtime";
 import system from "../system";
 import Alpine from "./Alpine";
 import Executor from "./Executor";
+
+const rootfsInstaller = bridge("RootfsInstaller");
+
+const VOID_DOWNLOAD_BASE =
+	"https://repo-default.voidlinux.org/live/20250202/";
+
+const architectures = {
+	"arm64-v8a": {
+		axsArchitecture: "arm64",
+		fileName: "void-aarch64-ROOTFS-20250202.tar.xz",
+		sha256: "01a30f17ae06d4d5b322cd579ca971bc479e02cc284ec1e5a4255bea6bac3ce6",
+	},
+	"armeabi-v7a": {
+		axsArchitecture: "armv7",
+		fileName: "void-armv7l-ROOTFS-20250202.tar.xz",
+		sha256: "1b8911b43c0dc35ad56c158e06a277ccf0cabe94dcdde4d5a05771a48a621edc",
+	},
+	x86_64: {
+		axsArchitecture: "x86_64",
+		fileName: "void-x86_64-ROOTFS-20250202.tar.xz",
+		sha256: "3f48e6673ac5907a897d913c97eb96edbfb230162731b4016562c51b3b8f1876",
+	},
+} as const;
 
 const Terminal = {
 	lastInstallError: "",
@@ -27,8 +51,8 @@ const Terminal = {
 			system.getFilesDir(resolve, reject);
 		});
 		const failsafeArg = failsafe ? "--failsafe" : "";
-		const [initAlpine, rmWrapper, initSandbox] = await Promise.all([
-			readAsset("init-alpine.sh"),
+		const [initVoid, rmWrapper, initSandbox] = await Promise.all([
+			readAsset("init-void.sh"),
 			readAsset("rm-wrapper.sh"),
 			readAsset("init-sandbox.sh"),
 		]);
@@ -40,11 +64,11 @@ const Terminal = {
 				"rm -f $PREFIX/axs && ln -s $NATIVE_DIR/libaxs.so $PREFIX/axs",
 			);
 		}
-		await writeText(`${filesDir}/init-alpine.sh`, initAlpine);
+		await writeText(`${filesDir}/init-void.sh`, initVoid);
 		await writeText(`${filesDir}/init-sandbox.sh`, initSandbox);
-		await deleteFile(`${filesDir}/alpine/bin/rm`).catch(() => {});
-		await writeText(`${filesDir}/alpine/bin/rm`, rmWrapper);
-		await setExec(`${filesDir}/alpine/bin/rm`, true);
+		await deleteFile(`${filesDir}/void/usr/bin/rm`).catch(() => {});
+		await writeText(`${filesDir}/void/usr/bin/rm`, rmWrapper);
+		await setExec(`${filesDir}/void/usr/bin/rm`, true);
 		if (installing) {
 			return new Promise((resolve, reject) => {
 				let lastError = "";
@@ -128,8 +152,9 @@ const Terminal = {
 		return String(result).toLowerCase() === "true";
 	},
 	/**
-	 * Installs Alpine by downloading binaries and extracting the root filesystem.
-	 * Also sets up additional dependencies for F-Droid variant.
+	 * Installs Void Linux by downloading the official rootfs, verifying its
+	 * SHA-256 checksum, decompressing it and extracting it into persistent
+	 * storage. Also sets up additional dependencies for F-Droid variant.
 	 * @param {Function} [logger=console.log] - Function to log standard output.
 	 * @param {Function} [errorLogger=console.error] - Function to log errors.
 	 * @returns {Promise<boolean>} - Returns true if installation completes with exit code 0
@@ -139,6 +164,8 @@ const Terminal = {
 		const isFdroid = await Executor.execute("echo $FDROID");
 		this.lastInstallError = "";
 		try {
+			// Preserve legacy terminal files before wiping the old environment.
+			await this.migrateLegacyHome();
 			//cleanup before install
 			await this.uninstall();
 		} catch (e) {
@@ -151,27 +178,8 @@ const Terminal = {
 			system.getArch(resolve, reject);
 		});
 		try {
-			const architectures = {
-				"arm64-v8a": {
-					libraryDirectory: "arm64",
-					axsArchitecture: "arm64",
-					alpineDirectory: "aarch64",
-					alpineFilename: "alpine-minirootfs-3.21.0-aarch64.tar.gz",
-				},
-				"armeabi-v7a": {
-					libraryDirectory: "arm32",
-					axsArchitecture: "armv7",
-					alpineDirectory: "armhf",
-					alpineFilename: "alpine-minirootfs-3.21.0-armhf.tar.gz",
-				},
-				x86_64: {
-					libraryDirectory: "x64",
-					axsArchitecture: "x86_64",
-					alpineDirectory: "x86_64",
-					alpineFilename: "alpine-minirootfs-3.21.0-x86_64.tar.gz",
-				},
-			};
-			const architecture = architectures[arch as keyof typeof architectures];
+			const architecture =
+				architectures[arch as keyof typeof architectures];
 			if (!architecture) {
 				throw new Error(`Unsupported architecture: ${arch}`);
 			}
@@ -180,7 +188,6 @@ const Terminal = {
 				const strings = {
 					protocol: ["ht", "tps", ":", "//"],
 					githubDomain: ["git", "hub", ".", "com"],
-					alpineDomain: ["dl", "-", "cdn", ".", "alpine", "linux", ".", "org"],
 					acodeFoundation: ["Acode", "-", "Foundation"],
 					acodeRepo: ["A", "code"],
 					bajrangCoder: ["bajrang", "Coder"],
@@ -195,71 +202,47 @@ const Terminal = {
 					...strings.acodexServer,
 					"/releases/latest/download/",
 				);
-				const alpineBase = buildUrl(
-					...strings.protocol,
-					...strings.alpineDomain,
-					"/alpine/v3.21/releases/",
-				);
 				const axsUrl = buildUrl(
 					githubReleaseBase,
 					"axs-pie-android-",
 					architecture.axsArchitecture,
 				);
-				const alpineUrl = buildUrl(
-					alpineBase,
-					architecture.alpineDirectory,
-					"/",
-					architecture.alpineFilename,
-				);
-				logger("⬇️  Downloading sandbox filesystem...");
-				await downloadFile(
-					alpineUrl,
-					file.dataDirectory + "alpine.tar.gz",
-					"Sandbox filesystem",
-				);
 				logger("⬇️  Downloading axs...");
-				await downloadFile(axsUrl, file.dataDirectory + "axs", "AXS");
-				logger("✅  All downloads completed");
-			} else {
-				logger("📦  Extracting assets...");
-				await new Promise((resolve, reject) => {
-					system.extractAsset(
-						`alpine_assets/${architecture.libraryDirectory}/alpine.rootfs`,
-						`${filesDir}/alpine.tar.gz`,
-						resolve,
-						(e) => {
-							console.error(
-								`Failed to extract alpine.tar.gz: ${formatError(e)}`,
-							);
-							reject(e);
-						},
-					);
-				});
-				try {
-					await Executor.execute(
-						"rm -f $PREFIX/axs && ln -s $NATIVE_DIR/libaxs.so $PREFIX/axs",
-					);
-				} catch (e) {
-					errorLogger(`${formatError(e)}`);
-				}
+				await downloadFile(axsUrl, `${filesDir}/axs`, "AXS");
 			}
+			const archivePath = `${filesDir}/void.tar.xz`;
+			const tarPath = `${filesDir}/void.tar`;
+			logger("⬇️  Downloading Void Linux rootfs...");
+			await downloadFile(
+				`${VOID_DOWNLOAD_BASE}${architecture.fileName}`,
+				archivePath,
+				"Void Linux rootfs",
+			);
+			logger("🔐  Verifying rootfs integrity...");
+			await rootfsInstaller("prepare", [
+				archivePath,
+				tarPath,
+				architecture.sha256,
+			]);
 			logger("📁  Setting up directories...");
 			await ensureDir(`${filesDir}/.downloaded`);
-			const alpineDir = `${filesDir}/alpine`;
-			await ensureDir(alpineDir);
+			const voidDir = `${filesDir}/void`;
+			await ensureDir(voidDir);
 			logger("📦  Extracting sandbox filesystem...");
 			await Executor.execute(
-				`tar --no-same-owner -xf ${filesDir}/alpine.tar.gz -C ${alpineDir}`,
+				`tar --no-same-owner -xf ${tarPath} -C ${voidDir}`,
 			);
 			logger("⚙️  Applying basic configuration...");
 			await writeText(
-				`${alpineDir}/etc/resolv.conf`,
+				`${voidDir}/etc/resolv.conf`,
 				`nameserver 8.8.4.4 \nnameserver 8.8.8.8`,
 			);
-			const rmWrapper = await readAsset("rm-wrapper.sh");
-			await deleteFile(`${alpineDir}/bin/rm`).catch(() => {});
-			await writeText(`${alpineDir}/bin/rm`, rmWrapper);
-			await setExec(`${alpineDir}/bin/rm`, true);
+			// Preserve the real rm binary; the wrapper script installed at
+			// usr/bin/rm delegates directory removal to it.
+			await Executor.execute(
+				`mkdir -p ${voidDir}/usr/libexec && cp -f ${voidDir}/usr/bin/rm ${voidDir}/usr/libexec/acode-rm`,
+			);
+			await Executor.execute(`rm -f ${archivePath} ${tarPath}`);
 			logger("✅  Extraction complete");
 			await ensureDir(`${filesDir}/.extracted`);
 			logger("⚙️  Updating sandbox environment...");
@@ -279,7 +262,7 @@ const Terminal = {
 		}
 	},
 	/**
-	 * Checks if alpine is already installed.
+	 * Checks if the Void Linux sandbox is already installed.
 	 * @returns {Promise<boolean>} - Returns true if all required files and directories exist.
 	 */
 	isInstalled() {
@@ -287,9 +270,9 @@ const Terminal = {
 			const filesDir = await new Promise<string>((resolve, reject) => {
 				system.getFilesDir(resolve, reject);
 			});
-			const alpineExists = await new Promise((resolve, reject) => {
+			const voidExists = await new Promise((resolve, reject) => {
 				system.fileExists(
-					`${filesDir}/alpine`,
+					`${filesDir}/void`,
 					false,
 					(result) => {
 						resolve(Number(result) === 1);
@@ -298,7 +281,7 @@ const Terminal = {
 				);
 			});
 			const downloaded =
-				alpineExists &&
+				voidExists &&
 				(await new Promise((resolve, reject) => {
 					system.fileExists(
 						`${filesDir}/.downloaded`,
@@ -310,7 +293,7 @@ const Terminal = {
 					);
 				}));
 			const extracted =
-				alpineExists &&
+				voidExists &&
 				(await new Promise((resolve, reject) => {
 					system.fileExists(
 						`${filesDir}/.extracted`,
@@ -322,7 +305,7 @@ const Terminal = {
 					);
 				}));
 			const configured =
-				alpineExists &&
+				voidExists &&
 				(await new Promise((resolve, reject) => {
 					system.fileExists(
 						`${filesDir}/.configured`,
@@ -333,7 +316,7 @@ const Terminal = {
 						reject,
 					);
 				}));
-			resolve(alpineExists && downloaded && extracted && configured);
+			resolve(voidExists && downloaded && extracted && configured);
 		});
 	},
 	/**
@@ -348,12 +331,12 @@ const Terminal = {
 		});
 	},
 	/**
-	 * Creates a backup of the Alpine Linux installation
+	 * Creates a backup of the Void Linux installation
 	 * @async
 	 * @function backup
-	 * @description Creates a compressed tar archive of the Alpine installation
+	 * @description Creates a compressed tar archive of the sandbox installation
 	 * @returns {Promise<string>} Promise that resolves to the file URI of the created backup file (aterm_backup.tar)
-	 * @throws {string} Rejects with "Alpine is not installed." if Alpine is not currently installed
+	 * @throws {string} Rejects with "Sandbox is not installed." if the sandbox is not currently installed
 	 * @throws {string} Rejects with command output if backup creation fails
 	 * @example
 	 * try {
@@ -366,13 +349,13 @@ const Terminal = {
 	backup() {
 		return new Promise(async (resolve, reject) => {
 			if (!(await this.isInstalled())) {
-				reject("Alpine is not installed.");
+				reject("Sandbox is not installed.");
 				return;
 			}
 			const cmd = `
             set -e
-            INCLUDE_FILES="alpine .downloaded .extracted .configured axs"
-            EXCLUDE="--exclude=alpine/data --exclude=alpine/system --exclude=alpine/vendor --exclude=alpine/sdcard --exclude=alpine/storage --exclude=alpine/public --exclude=alpine/apex --exclude=alpine/odm --exclude=alpine/product --exclude=alpine/system_ext --exclude=alpine/linkerconfig --exclude=alpine/proc --exclude=alpine/sys --exclude=alpine/dev --exclude=alpine/run --exclude=alpine/tmp"
+            INCLUDE_FILES="void .downloaded .extracted .configured axs"
+            EXCLUDE="--exclude=void/data --exclude=void/system --exclude=void/vendor --exclude=void/sdcard --exclude=void/storage --exclude=void/public --exclude=void/apex --exclude=void/odm --exclude=void/product --exclude=void/system_ext --exclude=void/linkerconfig --exclude=void/proc --exclude=void/sys --exclude=void/dev --exclude=void/run --exclude=void/tmp"
             tar -cf "$PREFIX/aterm_backup.tar" -C "$PREFIX" $EXCLUDE $INCLUDE_FILES
             echo "ok"
             `;
@@ -385,11 +368,11 @@ const Terminal = {
 		});
 	},
 	/**
-	 * Restores Alpine Linux installation from a backup file
+	 * Restores the sandbox installation from a backup file
 	 * @async
 	 * @function restore
-	 * @description Restores the Alpine installation from a previously created backup file (aterm_backup.tar).
-	 * This function stops any running Alpine processes, removes existing installation files, and extracts
+	 * @description Restores the sandbox installation from a previously created backup file (aterm_backup.tar).
+	 * This function stops any running sandbox processes, removes existing installation files, and extracts
 	 * the backup to restore the previous state. The backup file must exist in the expected location.
 	 * @returns {Promise<string>} Promise that resolves to "ok" when restoration completes successfully
 	 * @throws {string} Rejects with "Backup File does not exist" if aterm_backup.tar is not found
@@ -397,7 +380,7 @@ const Terminal = {
 	 * @example
 	 * try {
 	 *   await restore();
-	 *   console.log("Alpine installation restored successfully");
+	 *   console.log("Sandbox installation restored successfully");
 	 * } catch (error) {
 	 *   console.error(`Restore failed: ${error}`);
 	 * }
@@ -410,7 +393,7 @@ const Terminal = {
 			const cmd = `
             set -e
 
-            INCLUDE_FILES="$PREFIX/alpine $PREFIX/.downloaded $PREFIX/.extracted $PREFIX/.configured $PREFIX/axs"
+            INCLUDE_FILES="$PREFIX/void $PREFIX/.downloaded $PREFIX/.extracted $PREFIX/.configured $PREFIX/axs"
 
             for item in $INCLUDE_FILES; do
                 rm -rf -- "$item"
@@ -428,18 +411,18 @@ const Terminal = {
 		});
 	},
 	/**
-	 * Uninstalls the Alpine Linux installation
+	 * Uninstalls the sandbox (Void Linux) installation
 	 * @async
 	 * @function uninstall
-	 * @description Completely removes the Alpine Linux installation from the device by deleting all
-	 * Alpine-related files and directories. This function stops any running Alpine processes before
+	 * @description Completely removes the sandbox installation from the device by deleting all
+	 * sandbox-related files and directories. This function stops any running sandbox processes before
 	 * removal. NOTE: This does not perform cleanup of $PREFIX
 	 * @returns {Promise<string>} Promise that resolves to "ok" when uninstallation completes successfully
 	 * @throws {string} Rejects with command output if uninstallation fails
 	 * @example
 	 * try {
 	 *   await uninstall();
-	 *   console.log("Alpine installation removed successfully");
+	 *   console.log("Sandbox installation removed successfully");
 	 * } catch (error) {
 	 *   console.error(`Uninstall failed: ${error}`);
 	 * }
@@ -452,7 +435,7 @@ const Terminal = {
 			const cmd = `
             set -e
 
-            INCLUDE_FILES="$PREFIX/alpine $PREFIX/.downloaded $PREFIX/.extracted $PREFIX/.configured $PREFIX/axs $PREFIX/libtalloc.so.2 $PREFIX/libproot-xed.so $PREFIX/libproot.so $PREFIX/libproot32.so"
+            INCLUDE_FILES="$PREFIX/void $PREFIX/alpine $PREFIX/.downloaded $PREFIX/.extracted $PREFIX/.configured $PREFIX/axs $PREFIX/void.tar $PREFIX/void.tar.xz $PREFIX/libtalloc.so.2 $PREFIX/libproot-xed.so $PREFIX/libproot.so $PREFIX/libproot32.so"
 
             for item in $INCLUDE_FILES; do
                 rm -rf -- "$item"

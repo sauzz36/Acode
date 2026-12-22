@@ -61,8 +61,8 @@ done
 if [[ -n "${TARGET_BUILD_DIR:-}" ]]; then
     resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Alpine"
     mkdir -p "$resources"
-    cp "$alpine_dir/../../android/app/src/store/assets/alpine_assets/arm64/alpine.rootfs" "$resources/alpine.rootfs"
-    cp "$alpine_dir/../../android/app/src/main/assets/init-alpine.sh" "$resources/init-alpine.sh"
+    cp "$alpine_dir/alpine.rootfs" "$resources/alpine.rootfs"
+    cp "$alpine_dir/init-alpine.sh" "$resources/init-alpine.sh"
     cp "$alpine_dir/initrc" "$resources/initrc"
     web="$alpine_dir/../WebTerminal"
     web_assets="$alpine_dir/../../../.ios-build/web-terminal"

@@ -17,6 +17,7 @@ import com.foxdebug.acode.sftp.Sftp
 import com.foxdebug.acode.system.System as SystemService
 import com.foxdebug.acode.terminal.BackgroundExecutor
 import com.foxdebug.acode.terminal.Executor
+import com.foxdebug.acode.terminal.RootfsInstaller
 import com.foxdebug.acode.websocket.WebSocketPlugin
 import com.foxdebug.acode.webview.WebViewPlugin
 import com.verso.clipboard.Clipboard
@@ -41,6 +42,7 @@ object ServiceRegistry {
         ServiceDefinition(ServiceName.SYSTEM) { SystemService() },
         ServiceDefinition(ServiceName.EXECUTOR) { Executor() },
         ServiceDefinition(ServiceName.BACKGROUND_EXECUTOR) { BackgroundExecutor() },
+        ServiceDefinition(ServiceName.ROOTFS_INSTALLER) { RootfsInstaller() },
         ServiceDefinition(ServiceName.WEB_SOCKET) { WebSocketPlugin() },
         ServiceDefinition(ServiceName.ACODE_WEB_VIEW) { WebViewPlugin() },
         ServiceDefinition(ServiceName.APP) { App() },

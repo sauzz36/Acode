@@ -49,7 +49,7 @@ function canUseRealPath(context: LspRuntimeContext): boolean {
 
 export const builtinAlpineRuntimeProvider: LspRuntimeProvider = {
 	id: BUILTIN_ALPINE_RUNTIME_ID,
-	label: "Built-in Alpine",
+	label: "Built-in Void",
 	priority: -100,
 
 	canHandle(server: LspServerDefinition, context: LspRuntimeContext): boolean {
@@ -84,7 +84,7 @@ export const builtinAlpineRuntimeProvider: LspRuntimeProvider = {
 		const cachedUri = cacheDocumentUri(context);
 		if (!cachedUri) {
 			throw new Error(
-				`Built-in Alpine cannot resolve a cache URI for ${context.originalDocumentUri}`,
+				`Built-in terminal cannot resolve a cache URI for ${context.originalDocumentUri}`,
 			);
 		}
 		return {

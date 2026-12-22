@@ -36,7 +36,10 @@ function normalizePackages(value) {
 function getInstallMethods() {
 	return [
 		{ value: "manual", text: strings["lsp-install-method-manual"] },
-		{ value: "apk", text: strings["lsp-install-method-apk"] },
+		{
+			value: "xbps",
+			text: strings["lsp-install-method-xbps"] || "XBPS package",
+		},
 		{ value: "npm", text: strings["lsp-install-method-npm"] },
 		{ value: "pip", text: strings["lsp-install-method-pip"] },
 		{ value: "cargo", text: strings["lsp-install-method-cargo"] },
@@ -115,6 +118,7 @@ async function promptInstaller(binaryCommand) {
 			};
 		}
 		case "apk":
+		case "xbps":
 		case "npm":
 		case "pip":
 		case "cargo": {

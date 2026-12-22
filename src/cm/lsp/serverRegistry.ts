@@ -82,6 +82,7 @@ function sanitizeInstallKind(
 	value: unknown,
 ):
 	| "apk"
+	| "xbps"
 	| "npm"
 	| "pip"
 	| "cargo"
@@ -91,6 +92,7 @@ function sanitizeInstallKind(
 	| undefined {
 	switch (value) {
 		case "apk":
+		case "xbps":
 		case "npm":
 		case "pip":
 		case "cargo":
