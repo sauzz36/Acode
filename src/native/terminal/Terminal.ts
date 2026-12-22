@@ -566,8 +566,14 @@ function setExec(path: string, executable: boolean) {
 }
 function downloadFile(url: string, destination: string, label: string) {
 	return new Promise((resolve, reject) => {
-		http.downloadFile(url, {}, {}, destination, resolve, (error) =>
-			reject(new Error(`${label} download failed: ${formatError(error)}`)),
+		http.downloadFile(
+			url,
+			{},
+			{},
+			`file://${destination}`,
+			resolve,
+			(error) =>
+				reject(new Error(`${label} download failed: ${formatError(error)}`)),
 		);
 	});
 }

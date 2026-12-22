@@ -6,7 +6,7 @@ export default Object.freeze({
 	androidStorageAccess: !isIOS,
 	androidIntents: !isIOS,
 	appExit: !isIOS,
-	apkUpdates: !isIOS,
+	apkUpdates: false,
 	// The account backend does not yet verify App Store plugin orders.
 	pluginPurchases: !isIOS,
 });
