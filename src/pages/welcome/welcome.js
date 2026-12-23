@@ -78,14 +78,6 @@ function createWelcomeContent() {
 						shortcut={kb("openFolder")}
 						onClick={() => acode.exec("open-folder")}
 					/>
-					{platform.localExecution && (
-						<ActionRow
-							icon="terminal"
-							label={strings.terminal}
-							shortcut={kb("openTerminal")}
-							onClick={() => acode.exec("new-terminal")}
-						/>
-					)}
 					<ActionRow
 						icon="historyrestore"
 						label={strings.recent}

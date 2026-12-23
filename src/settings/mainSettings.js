@@ -28,7 +28,6 @@ import lspSettings from "./lspSettings";
 import previewSettings from "./previewSettings";
 import scrollSettings from "./scrollSettings";
 import searchSettings from "./searchSettings";
-import terminalSettings from "./terminalSettings";
 
 export default function mainSettings() {
 	preloadAppIconSetting();
@@ -56,14 +55,6 @@ export default function mainSettings() {
 			text: strings["editor settings"],
 			icon: "text_format",
 			info: strings["settings-info-main-editor-settings"],
-			category: categories.core,
-			chevron: true,
-		},
-		{
-			key: "terminal-settings",
-			text: `${strings["terminal settings"]}`,
-			icon: "terminal",
-			info: strings["settings-info-main-terminal-settings"],
 			category: categories.core,
 			chevron: true,
 		},
@@ -243,7 +234,6 @@ export default function mainSettings() {
 			case "backup-restore":
 			case "editor-settings":
 			case "preview-settings":
-			case "terminal-settings":
 			case "lsp-settings":
 				appSettings.uiSettings[key].show();
 				break;
@@ -371,7 +361,6 @@ export default function mainSettings() {
 		"scroll-settings": scrollSettings,
 		"search-settings": searchSettings,
 		"preview-settings": previewSettings,
-		"terminal-settings": terminalSettings,
 		"lsp-settings": lspSettings,
 	};
 

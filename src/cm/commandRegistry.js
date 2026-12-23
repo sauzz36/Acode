@@ -661,17 +661,6 @@ function registerCoreCommands() {
 			return true;
 		},
 	});
-	if (platform.localExecution)
-		addCommand({
-			name: "openTerminal",
-			description: "Open Terminal",
-			readOnly: true,
-			requiresView: false,
-			run() {
-				acode.exec("new-terminal");
-				return true;
-			},
-		});
 	addCommand({
 		name: "acode:showWelcome",
 		description: "Show Welcome",

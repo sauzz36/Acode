@@ -2,7 +2,6 @@ import "./style.scss";
 import fsOperation from "fileSystem";
 import Page from "components/page";
 import searchBar from "components/searchbar";
-import { DEFAULT_TERMINAL_SETTINGS } from "components/terminal/terminalDefaults";
 import toast from "components/toast";
 import confirm from "dialogs/confirm";
 import dialog from "dialogs/dialog";
@@ -14,18 +13,15 @@ import actionStack from "lib/actionStack";
 import fonts from "lib/fonts";
 import appSettings from "lib/settings";
 import FileBrowser from "pages/fileBrowser";
-import { updateActiveTerminals } from "settings/terminalSettings";
 import helpers from "utils/helpers";
 import Url from "utils/Url";
 
 export default function fontManager() {
 	const defaultEditorFont = "Roboto Mono";
-	const defaultTerminalFont = DEFAULT_TERMINAL_SETTINGS.fontFamily;
 	const defaultAppFontLabel = strings.default || "Default";
 	const targetLabels = {
 		app: "App",
 		editor: "Editor",
-		terminal: "Terminal",
 		all: "All",
 	};
 	const $page = Page(strings.fonts?.capitalize());
@@ -239,14 +235,11 @@ export default function fontManager() {
 	function getAppliedTargets(fontName) {
 		const appFont = appSettings.value.appFont || "";
 		const editorFont = appSettings.value.editorFont || defaultEditorFont;
-		const terminalFont =
-			appSettings.value.terminalSettings?.fontFamily || defaultTerminalFont;
 		const appliedTargets = [];
 
 		if (fontName) {
 			if (appFont === fontName) appliedTargets.push("app");
 			if (editorFont === fontName) appliedTargets.push("editor");
-			if (terminalFont === fontName) appliedTargets.push("terminal");
 			return appliedTargets;
 		}
 
@@ -264,8 +257,6 @@ export default function fontManager() {
 				return "Reset App font";
 			case "editor":
 				return "Reset Editor font";
-			case "terminal":
-				return "Reset Terminal font";
 			case "all":
 				return "Reset all fonts";
 			default:
@@ -283,7 +274,6 @@ export default function fontManager() {
 			[
 				["app", getTargetOptionText(fontName, "app")],
 				["editor", getTargetOptionText(fontName, "editor")],
-				["terminal", getTargetOptionText(fontName, "terminal")],
 				["all", getTargetOptionText(fontName, "all")],
 			],
 			true,
@@ -297,10 +287,6 @@ export default function fontManager() {
 	async function applyFontToTarget(fontName, target) {
 		try {
 			const nextEditorFont = fontName || defaultEditorFont;
-			const nextTerminalFont = fontName || defaultTerminalFont;
-			const nextTerminalSettings = {
-				...(appSettings.value.terminalSettings || DEFAULT_TERMINAL_SETTINGS),
-			};
 			const nextSettings = {};
 
 			switch (target) {
@@ -314,20 +300,11 @@ export default function fontManager() {
 					nextSettings.editorFont = nextEditorFont;
 					break;
 
-				case "terminal":
-					nextTerminalSettings.fontFamily = nextTerminalFont;
-					nextSettings.terminalSettings = nextTerminalSettings;
-					await updateActiveTerminals("fontFamily", nextTerminalFont);
-					break;
-
 				case "all":
 					await fonts.setAppFont(fontName);
 					await fonts.setEditorFont(nextEditorFont);
-					nextTerminalSettings.fontFamily = nextTerminalFont;
-					await updateActiveTerminals("fontFamily", nextTerminalFont);
 					nextSettings.appFont = fontName;
 					nextSettings.editorFont = nextEditorFont;
-					nextSettings.terminalSettings = nextTerminalSettings;
 					break;
 
 				default:
@@ -349,10 +326,8 @@ export default function fontManager() {
 				return `${label} applied to app`;
 			case "editor":
 				return `${label} applied to editor`;
-			case "terminal":
-				return `${label} applied to terminal`;
 			case "all":
-				return `${label} applied to app, editor, and terminal`;
+				return `${label} applied to app and editor`;
 			default:
 				return "Font applied";
 		}
@@ -375,11 +350,8 @@ export default function fontManager() {
 				const currentEditorFont =
 					appSettings.value.editorFont || defaultEditorFont;
 				const currentAppFont = appSettings.value.appFont || "";
-				const currentTerminalFont =
-					appSettings.value.terminalSettings?.fontFamily || defaultTerminalFont;
 				const isCurrentEditorFont = fontName === currentEditorFont;
 				const isCurrentAppFont = fontName === currentAppFont;
-				const isCurrentTerminalFont = fontName === currentTerminalFont;
 
 				// Remove from fonts collection
 				fonts.remove(fontName);
@@ -402,34 +374,20 @@ export default function fontManager() {
 					await fonts.setEditorFont(defaultEditorFont);
 				}
 
-				if (isCurrentTerminalFont) {
-					await updateActiveTerminals("fontFamily", defaultTerminalFont);
-				}
-
-				if (isCurrentAppFont || isCurrentEditorFont || isCurrentTerminalFont) {
+				if (isCurrentAppFont || isCurrentEditorFont) {
 					await appSettings.update(
 						{
 							...(isCurrentAppFont ? { appFont: "" } : {}),
 							...(isCurrentEditorFont ? { editorFont: defaultEditorFont } : {}),
-							...(isCurrentTerminalFont
-								? {
-										terminalSettings: {
-											...(appSettings.value.terminalSettings ||
-												DEFAULT_TERMINAL_SETTINGS),
-											fontFamily: defaultTerminalFont,
-										},
-									}
-								: {}),
 						},
 						false,
 					);
 				}
 
-				if (isCurrentAppFont || isCurrentEditorFont || isCurrentTerminalFont) {
+				if (isCurrentAppFont || isCurrentEditorFont) {
 					const restoredTargets = [
 						isCurrentAppFont ? "app" : null,
 						isCurrentEditorFont ? "editor" : null,
-						isCurrentTerminalFont ? "terminal" : null,
 					].filter(Boolean);
 					toast(
 						`Font "${fontName}" deleted, restored ${restoredTargets.join(", ")} font defaults`,
@@ -444,13 +402,10 @@ export default function fontManager() {
 				const currentEditorFont =
 					appSettings.value.editorFont || defaultEditorFont;
 				const currentAppFont = appSettings.value.appFont || "";
-				const currentTerminalFont =
-					appSettings.value.terminalSettings?.fontFamily || defaultTerminalFont;
 				const isCurrentEditorFont = fontName === currentEditorFont;
 				const isCurrentAppFont = fontName === currentAppFont;
-				const isCurrentTerminalFont = fontName === currentTerminalFont;
 
-				if (isCurrentAppFont || isCurrentEditorFont || isCurrentTerminalFont) {
+				if (isCurrentAppFont || isCurrentEditorFont) {
 					try {
 						if (isCurrentAppFont) {
 							await fonts.setAppFont("");
@@ -458,23 +413,11 @@ export default function fontManager() {
 						if (isCurrentEditorFont) {
 							await fonts.setEditorFont(defaultEditorFont);
 						}
-						if (isCurrentTerminalFont) {
-							await updateActiveTerminals("fontFamily", defaultTerminalFont);
-						}
 						await appSettings.update(
 							{
 								...(isCurrentAppFont ? { appFont: "" } : {}),
 								...(isCurrentEditorFont
 									? { editorFont: defaultEditorFont }
-									: {}),
-								...(isCurrentTerminalFont
-									? {
-											terminalSettings: {
-												...(appSettings.value.terminalSettings ||
-													DEFAULT_TERMINAL_SETTINGS),
-												fontFamily: defaultTerminalFont,
-											},
-										}
 									: {}),
 							},
 							false,

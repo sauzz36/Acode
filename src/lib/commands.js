@@ -2,7 +2,6 @@ import fsOperation from "fileSystem";
 import { selectAll } from "@codemirror/commands";
 import { focusEditorIfEditable } from "cm/editorReadOnly";
 import Sidebar from "components/sidebar";
-import { loadTerminalManager } from "components/terminal/loader";
 import confirm from "dialogs/confirm";
 import loader from "dialogs/loader";
 import prompt from "dialogs/prompt";
@@ -905,21 +904,6 @@ Additional Info:
 				toast("Failed to get device info");
 			});
 	},
-	async "new-terminal"() {
-		try {
-			const TerminalManager = await loadTerminalManager();
-			await TerminalManager.createServerTerminal();
-		} catch (error) {
-			console.error("Failed to create terminal:", error);
-			window.toast("Failed to create terminal");
-		}
-	},
-	async "running-processes"() {
-		const { default: RunningProcesses } = await import(
-			"pages/runningProcesses"
-		);
-		RunningProcesses();
-	},
 	async welcome() {
 		const { default: openWelcomeTab } = await import(
 			/* webpackChunkName: "welcome" */ "pages/welcome/welcome"
@@ -940,10 +924,6 @@ Additional Info:
 	},
 };
 
-if (!platform.localExecution) {
-	delete commands["new-terminal"];
-	delete commands["running-processes"];
-}
 if (!platform.appExit) delete commands.exit;
 if (!platform.androidIntents) {
 	delete commands["edit-with"];

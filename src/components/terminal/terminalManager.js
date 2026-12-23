@@ -437,158 +437,28 @@ class TerminalManager {
 	}
 
 	/**
-	 * Check if terminal is installed and install if needed
+	 * Check if the terminal environment is installed.
+	 * The built-in terminal is never installed automatically; plugins that
+	 * manage their own distributions are responsible for their own setup.
 	 * @returns {Promise<{success: boolean, error?: string}>}
 	 */
 	async checkAndInstallTerminal() {
 		try {
-			// Check if terminal is already installed
 			const isInstalled = await Terminal.isInstalled();
 			if (isInstalled) {
 				return { success: true };
 			}
-
-			// Check if terminal is supported on this device
-			const isSupported = await Terminal.isSupported();
-			if (!isSupported) {
-				return {
-					success: false,
-					error: "Terminal is not supported on this device architecture",
-				};
-			}
-
-			// Create installation progress terminal
-			const installTerminal = await this.createInstallationTerminal();
-
-			// Install terminal with progress logging
-			const installResult = await Terminal.install(
-				(message) => {
-					// Remove stdout/stderr prefix for
-					const cleanMessage = this.formatInstallLog(message);
-					installTerminal.component.write(`${cleanMessage}\r\n`);
-				},
-				(...errorParts) => {
-					// Remove stdout/stderr prefix
-					const cleanError = this.formatInstallLog(errorParts);
-					installTerminal.component.write(
-						`\x1b[31mError: ${cleanError}\x1b[0m\r\n`,
-					);
-				},
-			);
-
-			// Only return success if Terminal.install() indicates success (exit code 0)
-			if (installResult === true) {
-				return { success: true };
-			} else {
-				const error =
-					Terminal.lastInstallError ||
-					"Terminal installation failed - process did not exit with code 0";
-				return {
-					success: false,
-					error,
-				};
-			}
-		} catch (error) {
-			console.error("Terminal installation failed:", error);
 			return {
 				success: false,
-				error: `Terminal installation failed: ${this.formatInstallLog(error)}`,
+				error: "Terminal environment is not installed",
+			};
+		} catch (error) {
+			console.error("Terminal installation check failed:", error);
+			return {
+				success: false,
+				error: "Terminal environment is not installed",
 			};
 		}
-	}
-
-	formatInstallLog(value) {
-		const values = Array.isArray(value) ? value : [value];
-		const message = values
-			.filter((entry) => entry != null)
-			.map((entry) => Terminal.formatError(entry))
-			.filter(Boolean)
-			.join(" ");
-
-		return message.replace(/^(stdout|stderr)\s+/, "") || "Unknown error";
-	}
-
-	/**
-	 * Create a terminal for showing installation progress
-	 * @returns {Promise<object>} Installation terminal instance
-	 */
-	async createInstallationTerminal() {
-		const terminalId = `install_terminal_${++this.terminalCounter}`;
-		const terminalName = "Terminal Installation";
-
-		// Create terminal component in local mode (no server needed)
-		const terminalComponent = new TerminalComponent({
-			serverMode: false,
-		});
-
-		// Create container
-		const terminalContainer = tag("div", {
-			className: "terminal-content",
-			id: `terminal-${terminalId}`,
-		});
-
-		// Terminal styles (inject or update)
-		const terminalStyles = this.getTerminalStyles();
-		let terminalStyle = document.getElementById("acode-terminal-styles");
-		if (!terminalStyle) {
-			terminalStyle = tag("style", {
-				id: "acode-terminal-styles",
-				textContent: terminalStyles,
-			});
-			document.body.appendChild(terminalStyle);
-		} else {
-			terminalStyle.textContent = terminalStyles;
-		}
-
-		// Create EditorFile for terminal
-		const terminalFile = new EditorFile(terminalName, {
-			type: "terminal",
-			content: terminalContainer,
-			tabIcon: "icon save_alt",
-			render: true,
-		});
-
-		// Wait for tab creation and setup
-		return await new Promise((resolve, reject) => {
-			setTimeout(async () => {
-				try {
-					// Mount terminal component
-					terminalComponent.mount(terminalContainer);
-
-					// Write initial message
-					terminalComponent.write("🚀 Installing Terminal Environment...\r\n");
-					terminalComponent.write(
-						"This may take a few minutes depending on your connection.\r\n\r\n",
-					);
-
-					// Setup event handlers
-					this.setupTerminalHandlers(
-						terminalFile,
-						terminalComponent,
-						terminalId,
-					);
-
-					// Set up custom title for installation terminal
-					terminalFile.setCustomTitle(
-						() => "Installing Terminal Environment...",
-					);
-
-					const instance = {
-						id: terminalId,
-						name: terminalName,
-						component: terminalComponent,
-						file: terminalFile,
-						container: terminalContainer,
-					};
-
-					this.terminals.set(terminalId, instance);
-					resolve(instance);
-				} catch (error) {
-					console.error("Failed to create installation terminal:", error);
-					reject(error);
-				}
-			}, 100);
-		});
 	}
 
 	/**
