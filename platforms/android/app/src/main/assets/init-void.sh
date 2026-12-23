@@ -33,9 +33,65 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+ensure_sandbox_tools() {
+    ready_marker="$VOID_ROOT/.acode-tools-ready"
+    [ -f "$ready_marker" ] && return 0
+
+    failed_marker="$VOID_ROOT/.acode-tools-failed"
+    if [ -f "$failed_marker" ]; then
+        failed_at=$(cat "$failed_marker" 2>/dev/null)
+        now=$(date +%s 2>/dev/null)
+        case "$failed_at" in ''|*[!0-9]*) failed_at=0 ;; esac
+        if [ -n "$now" ] && [ $((now - failed_at)) -lt 3600 ]; then
+            return 0
+        fi
+    fi
+
+    missing_tools=""
+    command -v xz >/dev/null 2>&1 || missing_tools="$missing_tools xz"
+    command -v tar >/dev/null 2>&1 || missing_tools="$missing_tools tar"
+
+    if [ -n "$missing_tools" ] && ! install_sandbox_tools $missing_tools; then
+        date +%s > "$failed_marker" 2>/dev/null || true
+    fi
+
+    if command -v xz >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+        : > "$ready_marker"
+        rm -f "$failed_marker"
+    fi
+}
+
+install_sandbox_tools() {
+    manager=""
+    for candidate in xbps-install apt-get pacman zypper dnf; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            manager=$candidate
+            break
+        fi
+    done
+    [ -n "$manager" ] || return 1
+
+    [ "$manager" = apt-get ] && apt-get update -qq >/dev/null 2>&1
+
+    for tool in "$@"; do
+        case "$manager:$tool" in
+            apt-get:xz) pkg=xz-utils ;;
+            *) pkg=$tool ;;
+        esac
+        case "$manager" in
+            xbps-install) xbps-install -Sy "$pkg" >/dev/null 2>&1 ;;
+            apt-get) DEBIAN_FRONTEND=noninteractive apt-get install -y "$pkg" >/dev/null 2>&1 ;;
+            pacman) pacman -Sy --noconfirm "$pkg" >/dev/null 2>&1 ;;
+            zypper) zypper --non-interactive install -y "$pkg" >/dev/null 2>&1 ;;
+            dnf) dnf install -y "$pkg" >/dev/null 2>&1 ;;
+        esac || return 1
+    done
+}
+
 # If a command was supplied, execute it and exit
 # without it Executor will break
 if [ "$INSTALLING" != true ] && [ $# -gt 0 ] && [ "${1#--}" = "$1" ]; then
+    ensure_sandbox_tools
     exec "$@"
 fi
 
