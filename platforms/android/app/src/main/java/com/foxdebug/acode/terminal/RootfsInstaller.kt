@@ -94,11 +94,6 @@ class RootfsInstaller : Service() {
         destDir: Path,
         pendingLinks: MutableList<Pair<Path, Path>>
     ) {
-        if (entry.isGNULongNameEntry || entry.isGNULongLinkEntry ||
-            entry.isPaxGNU1XHeader || entry.isPaxGlobalHeader
-        ) {
-            return
-        }
         val name = normalizeArchivePath(entry.name)
         if (name.isEmpty() || name.split('/').any { it == ".." }) return
         val target = destDir.resolve(name).normalize()
@@ -118,6 +113,9 @@ class RootfsInstaller : Service() {
             }
             entry.isLink -> {
                 val linkTarget = destDir.resolve(normalizeArchivePath(entry.linkName)).normalize()
+                if (!linkTarget.startsWith(destDir)) {
+                    throw IllegalStateException("Unsafe hardlink target in archive: ${entry.name}")
+                }
                 if (Files.exists(linkTarget)) {
                     copyFile(linkTarget, target)
                 } else {
@@ -181,16 +179,16 @@ class RootfsInstaller : Service() {
 
     private fun permissionsFor(mode: Int): Set<PosixFilePermission> {
         val permissions = HashSet<PosixFilePermission>()
-        val bits = mode and 0o7777
-        if (bits and 0o400 != 0) permissions.add(PosixFilePermission.OWNER_READ)
-        if (bits and 0o200 != 0) permissions.add(PosixFilePermission.OWNER_WRITE)
-        if (bits and 0o100 != 0) permissions.add(PosixFilePermission.OWNER_EXECUTE)
-        if (bits and 0o040 != 0) permissions.add(PosixFilePermission.GROUP_READ)
-        if (bits and 0o020 != 0) permissions.add(PosixFilePermission.GROUP_WRITE)
-        if (bits and 0o010 != 0) permissions.add(PosixFilePermission.GROUP_EXECUTE)
-        if (bits and 0o004 != 0) permissions.add(PosixFilePermission.OTHERS_READ)
-        if (bits and 0o002 != 0) permissions.add(PosixFilePermission.OTHERS_WRITE)
-        if (bits and 0o001 != 0) permissions.add(PosixFilePermission.OTHERS_EXECUTE)
+        val bits = mode and 0xFFF
+        if (bits and 0x100 != 0) permissions.add(PosixFilePermission.OWNER_READ)
+        if (bits and 0x80 != 0) permissions.add(PosixFilePermission.OWNER_WRITE)
+        if (bits and 0x40 != 0) permissions.add(PosixFilePermission.OWNER_EXECUTE)
+        if (bits and 0x20 != 0) permissions.add(PosixFilePermission.GROUP_READ)
+        if (bits and 0x10 != 0) permissions.add(PosixFilePermission.GROUP_WRITE)
+        if (bits and 0x8 != 0) permissions.add(PosixFilePermission.GROUP_EXECUTE)
+        if (bits and 0x4 != 0) permissions.add(PosixFilePermission.OTHERS_READ)
+        if (bits and 0x2 != 0) permissions.add(PosixFilePermission.OTHERS_WRITE)
+        if (bits and 0x1 != 0) permissions.add(PosixFilePermission.OTHERS_EXECUTE)
         return permissions.ifEmpty {
             setOf(
                 PosixFilePermission.OWNER_READ,
