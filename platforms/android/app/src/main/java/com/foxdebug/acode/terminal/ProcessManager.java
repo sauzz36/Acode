@@ -25,6 +25,7 @@ public class ProcessManager {
     public ProcessBuilder createProcessBuilder(String cmd, boolean useSandbox) {
         if (useSandbox) {
             refreshAxsSymlink();
+            InitScripts.refresh(context);
         }
         String xcmd = useSandbox ? "source $PREFIX/init-sandbox.sh " + cmd : cmd;
         ProcessBuilder builder = new ProcessBuilder("sh", "-c", xcmd);
