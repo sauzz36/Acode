@@ -12,13 +12,22 @@ Welcome to Acode Editor - a powerful and versatile code editor for Android phone
 
 Acode is a web app running in a native WebView shell, with its own native service bridge. Both platforms share the same editor, settings and plugin APIs: Android uses Java/Kotlin native services, and iOS uses Swift native services.
 
+## • Fork Notes (sauzz36/Acode)
+
+This fork customizes the Android build for plugin-driven terminal workflows (e.g. Distro Manager):
+
+- **Terminal UI removed** — no terminal entries in menus, commands, keybindings, welcome screen, or settings. The terminal engine itself (`acode.terminal` API, xterm component, AXS server) is fully intact for plugins.
+- **Alpine rootfs auto-install retained** — the Alpine Linux environment still installs automatically when needed and can be managed manually via **Settings → Tools → rootfs** (status + install/reinstall with log).
+- **Plugin compatibility** — legacy proot libraries (`libproot-xed.so`, `libproot.so` loader, `libproot32.so`, `libtalloc.so`) are packaged for plugins that pair them the pre-source-build way, and sandboxed `Executor` commands lazily install the rootfs if it is missing.
+- **CI build** — pushing to `void-apk-build` triggers `.github/workflows/void-apk.yml`, which builds a debug APK (`com.foxdebug.acode`) signed with the bundled debug keystore.
+
 ## • Features
 
 - Edit and create websites, and instantly preview them in a browser.
 - Seamlessly modify source files for various languages like Python, Java, JavaScript, and more.
 - Built-in javascript console
 - S/FTP and SSH terminal integration
-- Built-in terminal (Alpine Linux) on Android and iOS
+- Terminal engine (Alpine Linux) on Android and iOS — plugin-facing; built-in terminal UI is hidden in this fork (see Fork Notes)
 - Enjoy multi-language editing support with easy management tools.
 - Enjoy a large collections of community plugins to enhance your coding experience.
 
