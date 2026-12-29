@@ -21,6 +21,14 @@ This fork customizes the Android build for plugin-driven terminal workflows (e.g
 - **Plugin compatibility** — legacy proot libraries (`libproot-xed.so`, `libproot.so` loader, `libproot32.so`, `libtalloc.so`) are packaged for plugins that pair them the pre-source-build way, and sandboxed `Executor` commands lazily install the rootfs if it is missing.
 - **CI build** — pushing to `void-apk-build` triggers `.github/workflows/void-apk.yml`, which builds a debug APK (`com.foxdebug.acode`) signed with the bundled debug keystore.
 
+### Why this setup is better for AI agents
+
+- **Single supported path** — with the built-in terminal UI removed, agents use one predictable API (`acode.terminal`, `Executor`) instead of navigating menus, keybindings, or onboarding prompts.
+- **Self-healing environment** — sandboxed commands lazily install the Alpine rootfs on first use, so agents never need a human to open Settings first; the **rootfs** page is only a manual override/inspection point.
+- **Real glibc distros** — most AI agents and dev tools are built for glibc Linux. Distro Manager provides full distros (Debian, Ubuntu, Arch, …) with their own AXS+proot PTY sessions that attach to Acode's terminal component via `{port, pid}` — agents get a genuine glibc shell, not just musl-based Alpine.
+- **Plugin ecosystem compatibility** — legacy proot libraries are packaged so existing plugins (Distro Manager, proot-distro-style launchers, agent plugins that shell into distros) work unmodified.
+- **Small config surface** — no terminal settings pages or UI states to reason about; terminal capability is infrastructure, not a feature.
+
 ## • Features
 
 - Edit and create websites, and instantly preview them in a browser.
