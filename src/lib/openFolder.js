@@ -40,18 +40,18 @@ const isTerminalSafUri = (value = "") =>
 const getTerminalPaths = () => {
 	const packageName = window.BuildInfo?.packageName || "com.foxdebug.acode";
 	const dataDir = `/data/user/0/${packageName}`;
-	const voidRoot = `${dataDir}/files/void`;
+	const alpineRoot = `${dataDir}/files/alpine`;
 	const publicDir = `${dataDir}/files/public`;
-	return { voidRoot, publicDir, dataDir };
+	return { alpineRoot, publicDir, dataDir };
 };
 
 const isTerminalAccessiblePath = (url = "") => {
 	// iOS Alpine bind-mounts every app root at its host path.
 	if (platform.isIOS) return /^(file|alpine):\/\//.test(url);
 	if (isAcodeTerminalPublicSafUri(url)) return true;
-	const { voidRoot, publicDir } = getTerminalPaths();
+	const { alpineRoot, publicDir } = getTerminalPaths();
 	const cleanUrl = url.replace(/^file:\/\//, "");
-	if (cleanUrl.startsWith(voidRoot) || cleanUrl.startsWith(publicDir)) {
+	if (cleanUrl.startsWith(alpineRoot) || cleanUrl.startsWith(publicDir)) {
 		return true;
 	}
 	return false;
@@ -59,7 +59,7 @@ const isTerminalAccessiblePath = (url = "") => {
 
 const convertToProotPath = (url = "") => {
 	if (platform.isIOS) return iosGuestPath(url);
-	const { voidRoot, publicDir } = getTerminalPaths();
+	const { alpineRoot, publicDir } = getTerminalPaths();
 	if (isAcodeTerminalPublicSafUri(url)) {
 		try {
 			const { docId } = Uri.parse(url);
@@ -92,8 +92,8 @@ const convertToProotPath = (url = "") => {
 	if (cleanUrl.startsWith(publicDir)) {
 		return cleanUrl.replace(publicDir, "/public");
 	}
-	if (cleanUrl.startsWith(voidRoot)) {
-		return cleanUrl.replace(voidRoot, "") || "/";
+	if (cleanUrl.startsWith(alpineRoot)) {
+		return cleanUrl.replace(alpineRoot, "") || "/";
 	}
 	console.warn(`Unrecognized path for terminal conversion: ${url}`);
 	return cleanUrl;

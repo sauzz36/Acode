@@ -200,7 +200,6 @@ export interface BridgeConfig {
 
 export type InstallerKind =
 	| "apk"
-	| "xbps"
 	| "npm"
 	| "pip"
 	| "cargo"

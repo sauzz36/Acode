@@ -135,15 +135,15 @@ export function defineServer(options: ManagedServerOptions): LspServerManifest {
 }
 
 export const installers = {
-	xbps(options: {
+	apk(options: {
 		packages: string[];
 		executable: string;
 		label?: string;
 		source?: string;
 	}): LauncherInstallConfig {
 		return {
-			kind: "xbps",
-			source: options.source || "xbps",
+			kind: "apk",
+			source: options.source || "apk",
 			label: options.label,
 			executable: options.executable,
 			packages: options.packages,

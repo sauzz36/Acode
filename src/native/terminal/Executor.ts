@@ -5,7 +5,7 @@ export interface ProcessInfo {
 	id: string;
 	pid: number;
 	command: string;
-	sandbox: boolean;
+	alpine: boolean;
 	startedAt: number;
 	background: boolean;
 }
@@ -48,7 +48,7 @@ class Executor {
 	start(
 		command: string,
 		onData: OutputListener,
-		sandbox = false,
+		alpine = false,
 	): Promise<string> {
 		return new Promise((resolve, reject) => {
 			let first = true;
@@ -66,7 +66,7 @@ class Executor {
 				reject,
 				this.ExecutorType,
 				"start",
-				[command, String(sandbox)],
+				[command, String(alpine)],
 			);
 		});
 	}
@@ -100,8 +100,8 @@ class Executor {
 	stopService() {
 		return this.call<string>("stopService");
 	}
-	execute(command: string, sandbox = false) {
-		return this.call<string>("exec", [command, String(sandbox)]);
+	execute(command: string, alpine = false) {
+		return this.call<string>("exec", [command, String(alpine)]);
 	}
 	loadLibrary(path: string) {
 		return this.call<string>("loadLibrary", [path]);

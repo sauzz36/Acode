@@ -609,7 +609,6 @@ declare type LangStrings = {
 	"lsp-install-method-pip": string;
 	"lsp-install-method-shell": string;
 	"lsp-install-method-title": string;
-	"lsp-install-method-xbps": string;
 	"lsp-install-repair": string;
 	"lsp-installation-status": string;
 	"lsp-installed": string;

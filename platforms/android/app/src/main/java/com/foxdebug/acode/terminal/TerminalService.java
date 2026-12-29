@@ -102,9 +102,9 @@ public class TerminalService extends Service {
             switch (msg.what) {
                 case MSG_START_PROCESS:
                     String cmd = bundle.getString("cmd");
-                    String sandbox = bundle.getString("sandbox");
+                    String alpine = bundle.getString("alpine");
                     clientMessengers.put(id, clientMessenger);
-                    startProcess(id, cmd, "true".equals(sandbox));
+                    startProcess(id, cmd, "true".equals(alpine));
                     break;
                 case MSG_WRITE_TO_PROCESS:
                     String input = bundle.getString("input");
@@ -118,9 +118,9 @@ public class TerminalService extends Service {
                     break;
                 case MSG_EXEC:
                     String execCmd = bundle.getString("cmd");
-                    String execSandbox = bundle.getString("sandbox");
+                    String execAlpine = bundle.getString("alpine");
                     clientMessengers.put(id, clientMessenger);
-                    exec(id, execCmd, "true".equals(execSandbox));
+                    exec(id, execCmd, "true".equals(execAlpine));
                     break;
                 case MSG_LIST_PROCESSES:
                     listProcesses(id, clientMessenger);
@@ -157,16 +157,16 @@ public class TerminalService extends Service {
         }
     }
 
-    private void startProcess(String pid, String cmd, boolean useSandbox) {
+    private void startProcess(String pid, String cmd, boolean useAlpine) {
         threadPool.execute(() -> {
             try {
-                ProcessBuilder builder = processManager.createProcessBuilder(cmd, useSandbox);
+                ProcessBuilder builder = processManager.createProcessBuilder(cmd, useAlpine);
                 Process process = builder.start();
                 
                 long pidVal = ProcessUtils.getPid(process);
                 processes.put(pid, process);
                 processInputs.put(pid, process.getOutputStream());
-                processDetails.put(pid, new ProcessDetails(cmd, useSandbox, pidVal));
+                processDetails.put(pid, new ProcessDetails(cmd, useAlpine, pidVal));
                 
                 // Stream stdout
                 threadPool.execute(() -> 
@@ -199,10 +199,10 @@ public class TerminalService extends Service {
         });
     }
 
-    private void exec(String execId, String cmd, boolean useSandbox) {
+    private void exec(String execId, String cmd, boolean useAlpine) {
         threadPool.execute(() -> {
             try {
-                ProcessManager.ExecResult result = processManager.executeCommand(cmd, useSandbox);
+                ProcessManager.ExecResult result = processManager.executeCommand(cmd, useAlpine);
                 
                 if (result.isSuccess()) {
                     sendExecResultToClient(execId, true, result.stdout);
@@ -287,7 +287,7 @@ public class TerminalService extends Service {
                 JSONObject item = new JSONObject();
                 item.put("id", id);
                 item.put("command", details.command);
-                item.put("sandbox", details.sandbox);
+                item.put("alpine", details.alpine);
                 item.put("startedAt", details.startedAt);
                 item.put("pid", details.pid);
                 result.put(item);
@@ -337,13 +337,13 @@ public class TerminalService extends Service {
 
     private static class ProcessDetails {
         final String command;
-        final boolean sandbox;
+        final boolean alpine;
         final long startedAt;
         final long pid;
 
-        ProcessDetails(String command, boolean sandbox, long pid) {
+        ProcessDetails(String command, boolean alpine, long pid) {
             this.command = command;
-            this.sandbox = sandbox;
+            this.alpine = alpine;
             this.startedAt = System.currentTimeMillis();
             this.pid = pid;
         }

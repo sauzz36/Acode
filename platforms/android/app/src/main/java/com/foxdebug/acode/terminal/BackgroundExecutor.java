@@ -61,10 +61,10 @@ public class BackgroundExecutor extends Service {
         }
     }
 
-    private void exec(String cmd, boolean useSandbox, Callback callbackContext) {
+    private void exec(String cmd, boolean useAlpine, Callback callbackContext) {
         host.getThreadPool().execute(() -> {
             try {
-                ProcessManager.ExecResult result = processManager.executeCommand(cmd, useSandbox);
+                ProcessManager.ExecResult result = processManager.executeCommand(cmd, useAlpine);
                 
                 if (result.isSuccess()) {
                     callbackContext.success(result.stdout);
@@ -77,17 +77,17 @@ public class BackgroundExecutor extends Service {
         });
     }
 
-    private void startProcess(String pid, String cmd, boolean useSandbox, Callback callbackContext) {
+    private void startProcess(String pid, String cmd, boolean useAlpine, Callback callbackContext) {
         host.getThreadPool().execute(() -> {
             try {
-                ProcessBuilder builder = processManager.createProcessBuilder(cmd, useSandbox);
+                ProcessBuilder builder = processManager.createProcessBuilder(cmd, useAlpine);
                 Process process = builder.start();
 
                 long pidVal = ProcessUtils.getPid(process);
                 processes.put(pid, process);
                 processInputs.put(pid, process.getOutputStream());
                 processCallbacks.put(pid, callbackContext);
-                processDetails.put(pid, new ProcessDetails(cmd, useSandbox, pidVal));
+                processDetails.put(pid, new ProcessDetails(cmd, useAlpine, pidVal));
 
                 sendPayload(callbackContext, pid, true);
 
@@ -164,7 +164,7 @@ public class BackgroundExecutor extends Service {
                 JSONObject item = new JSONObject();
                 item.put("id", id);
                 item.put("command", details.command);
-                item.put("sandbox", details.sandbox);
+                item.put("alpine", details.alpine);
                 item.put("startedAt", details.startedAt);
                 item.put("pid", details.pid);
                 result.put(item);
@@ -225,13 +225,13 @@ public class BackgroundExecutor extends Service {
 
     private static class ProcessDetails {
         final String command;
-        final boolean sandbox;
+        final boolean alpine;
         final long startedAt;
         final long pid;
 
-        ProcessDetails(String command, boolean sandbox, long pid) {
+        ProcessDetails(String command, boolean alpine, long pid) {
             this.command = command;
-            this.sandbox = sandbox;
+            this.alpine = alpine;
             this.startedAt = System.currentTimeMillis();
             this.pid = pid;
         }

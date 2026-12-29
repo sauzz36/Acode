@@ -1117,7 +1117,7 @@ class TerminalManager {
 
 		const packageName = window.BuildInfo?.packageName || "com.foxdebug.acode";
 		const dataDir = `/data/user/0/${packageName}`;
-		const voidRoot = `${dataDir}/files/void`;
+		const alpineRoot = `${dataDir}/files/alpine`;
 
 		let convertedPath;
 
@@ -1131,8 +1131,8 @@ class TerminalManager {
 		) {
 			convertedPath = `file://${prootPath}`;
 		} else if (prootPath.startsWith("/")) {
-			// Everything else is relative to the sandbox rootfs
-			convertedPath = `file://${voidRoot}${prootPath}`;
+			// Everything else is relative to alpine root
+			convertedPath = `file://${alpineRoot}${prootPath}`;
 		} else {
 			convertedPath = prootPath;
 		}

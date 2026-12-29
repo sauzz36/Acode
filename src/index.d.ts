@@ -45,11 +45,11 @@ type ExecutorCallback = (
 ) => void;
 
 interface Executor {
-	execute: (command: string, sandbox: boolean) => Promise<string>;
+	execute: (command: string, alpine: boolean) => Promise<string>;
 	start: (
 		command: string,
 		callback: ExecutorCallback,
-		sandbox: boolean,
+		alpine: boolean,
 	) => Promise<string>;
 	write: (uuid: string, input: string) => Promise<void>;
 	stop: (uuid: string) => Promise<void>;
@@ -72,7 +72,7 @@ interface ExecutorProcess {
 	id: string;
 	pid: number;
 	command: string;
-	sandbox: boolean;
+	alpine: boolean;
 	startedAt: number;
 	background: boolean;
 }

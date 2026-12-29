@@ -13,7 +13,7 @@ import { expect, test } from "vitest";
 
 const source = readFileSync(
 	new URL(
-		"../../platforms/ios/Alpine/init-alpine.sh",
+		"../../platforms/android/app/src/main/assets/init-alpine.sh",
 		import.meta.url,
 	),
 	"utf8",

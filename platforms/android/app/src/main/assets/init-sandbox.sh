@@ -1,38 +1,8 @@
 export LD_LIBRARY_PATH=$PREFIX
 
 mkdir -p "$PREFIX/tmp"
-mkdir -p "$PREFIX/void/tmp"
+mkdir -p "$PREFIX/alpine/tmp"
 mkdir -p "$PREFIX/public"
-
-SANDBOX_ROOT=${ACODE_SANDBOX_ROOT:-}
-if [ -z "$SANDBOX_ROOT" ] && [ -f "$PREFIX/distro-manager.json" ]; then
-    active_distro=$(sed -n 's/.*"activeDistro"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$PREFIX/distro-manager.json" | head -n 1)
-    case "$active_distro" in
-        ""|*/*|*..*) ;;
-        *) SANDBOX_ROOT="$PREFIX/distros/$active_distro/rootfs" ;;
-    esac
-fi
-if [ -z "$SANDBOX_ROOT" ] || [ ! -e "$SANDBOX_ROOT/bin/sh" -a ! -e "$SANDBOX_ROOT/usr/bin/sh" ]; then
-    SANDBOX_ROOT=""
-    for candidate in "$PREFIX"/distros/*/rootfs; do
-        if [ -e "$candidate/bin/sh" ] || [ -e "$candidate/usr/bin/sh" ]; then
-            SANDBOX_ROOT=$candidate
-            break
-        fi
-    done
-fi
-if [ -z "$SANDBOX_ROOT" ]; then
-    SANDBOX_ROOT=$PREFIX/void
-    for candidate in "$PREFIX"/distros/*/rootfs; do
-        [ -e "$candidate" ] || continue
-        echo "acode-sandbox: rejected $candidate bin/sh=$([ -e "$candidate/bin/sh" ] && echo yes || echo no) usr/bin/sh=$([ -e "$candidate/usr/bin/sh" ] && echo yes || echo no)" >&2
-    done
-    echo "acode-sandbox: config=${active_distro:-none} fallback=$SANDBOX_ROOT" >&2
-else
-    echo "acode-sandbox: root=$SANDBOX_ROOT" >&2
-fi
-mkdir -p "$SANDBOX_ROOT/tmp"
-export VOID_ROOT=$SANDBOX_ROOT
 
 export PROOT_TMP_DIR=$PREFIX/tmp
 
@@ -79,7 +49,7 @@ ARGS="$ARGS -b $NATIVE_DIR"
 ARGS="$ARGS -b $PREFIX/public:/public"
 ARGS="$ARGS -b $PREFIX/public:/home"
 ARGS="$ARGS -b $PREFIX/public:/root"
-ARGS="$ARGS -b $SANDBOX_ROOT/tmp:/dev/shm"
+ARGS="$ARGS -b $PREFIX/alpine/tmp:/dev/shm"
 
 
 # PRoot canonicalizes every -b host path with realpath(3).  The magic links
@@ -131,7 +101,7 @@ if can_bind "/proc/$SELF_PID/fd/2"; then
 fi
 
 
-ARGS="$ARGS -r $SANDBOX_ROOT"
+ARGS="$ARGS -r $PREFIX/alpine"
 ARGS="$ARGS -0"
 ARGS="$ARGS --link2symlink"
 ARGS="$ARGS --sysvipc"
@@ -163,5 +133,5 @@ if [ "$FAILSAFE" = true ] && [ "$INSTALLING" != true ]; then
 
     exec "$LINKER" "$PREFIX/axs" -c "sh"
 else
-    exec "$PROOT" $ARGS /bin/sh "$PREFIX/init-void.sh" "$@"
+    exec "$PROOT" $ARGS /bin/sh "$PREFIX/init-alpine.sh" "$@"
 fi

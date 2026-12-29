@@ -22,12 +22,11 @@ public class ProcessManager {
     /**
      * Creates a ProcessBuilder with common environment setup
      */
-    public ProcessBuilder createProcessBuilder(String cmd, boolean useSandbox) {
-        if (useSandbox) {
+    public ProcessBuilder createProcessBuilder(String cmd, boolean useAlpine) {
+        if (useAlpine) {
             refreshAxsSymlink();
-            InitScripts.refresh(context);
         }
-        String xcmd = useSandbox ? "source $PREFIX/init-sandbox.sh " + cmd : cmd;
+        String xcmd = useAlpine ? "source $PREFIX/init-sandbox.sh " + cmd : cmd;
         ProcessBuilder builder = new ProcessBuilder("sh", "-c", xcmd);
         setupEnvironment(builder.environment());
         return builder;
@@ -103,8 +102,8 @@ public class ProcessManager {
     /**
      * Executes a command and returns the result
      */
-    public ExecResult executeCommand(String cmd, boolean useSandbox) throws Exception {
-        ProcessBuilder builder = createProcessBuilder(cmd, useSandbox);
+    public ExecResult executeCommand(String cmd, boolean useAlpine) throws Exception {
+        ProcessBuilder builder = createProcessBuilder(cmd, useAlpine);
         Process process = builder.start();
         
         String stdout = readStream(process.getInputStream());
