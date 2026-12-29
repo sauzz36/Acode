@@ -123,7 +123,6 @@ dependencies {
     implementation(libs.maverick.synergy.client)
     implementation(libs.nanohttpd)
     implementation(libs.okhttp)
-    implementation(project(":proot"))
 
     //check product flavours
     "freeImplementation"(libs.play.services.ads)
