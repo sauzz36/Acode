@@ -70,6 +70,12 @@ import requestStoragePermissions from "lib/requestStoragePermissions";
 import restoreFiles from "lib/restoreFiles";
 import reviewPrompt from "lib/reviewPrompt";
 import settings from "lib/settings";
+import {
+	hasAllFilesAccess,
+	isManageExternalStorageDeclared,
+	isSupported as isAllFilesAccessSupported,
+	openAllFilesAccessSettings,
+} from "lib/storageAccess";
 import { migrateLegacySftpProfiles } from "lib/sftpProfiles";
 import startAd, {
 	BANNER_SUPPRESSION_REASON,
@@ -243,6 +249,7 @@ async function onDeviceReady() {
 			await requestStoragePermissions(system, logger);
 		}
 		await ensurePermission("android.permission.POST_NOTIFICATIONS");
+		void ensureAllFilesAccess();
 	}
 
 	const { versionCode } = BuildInfo;
@@ -1075,6 +1082,39 @@ function resumeHandler() {
 	adRewards.handleResume();
 	if (!settings.value.checkFiles) return;
 	checkFiles();
+}
+
+async function ensureAllFilesAccess() {
+	if (!isAllFilesAccessSupported()) return;
+	if (!(await isManageExternalStorageDeclared())) return;
+	if (await hasAllFilesAccess()) return;
+
+	const shouldOpen = await confirm(
+		strings["all files access"] || "All files access",
+		strings["all files access description"] ||
+			"Acode needs All files access to read and write shared storage, including files used by the terminal environment.",
+	);
+	if (!shouldOpen) {
+		toast(
+			strings["all files access denied"] ||
+				"All files access was not granted",
+			4000,
+		);
+		return;
+	}
+
+	await openAllFilesAccessSettings();
+	const onResume = async () => {
+		document.removeEventListener("resume", onResume);
+		toast(
+			(await hasAllFilesAccess())
+				? strings["all files access granted"] || "All files access granted"
+				: strings["all files access still denied"] ||
+						"All files access is still off — enable it in Android settings",
+			4000,
+		);
+	};
+	document.addEventListener("resume", onResume);
 }
 
 function createAceModelistCompatModule() {

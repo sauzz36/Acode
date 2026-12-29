@@ -1,15 +1,36 @@
 import Page from "components/page";
 import actionStack from "lib/actionStack";
+import {
+	hasAllFilesAccess,
+	isManageExternalStorageDeclared,
+	isSupported as isAllFilesAccessSupported,
+	openAllFilesAccessSettings,
+} from "lib/storageAccess";
 import Terminal from "native/terminal/Terminal";
 
 export default function Rootfs() {
 	const page = Page("rootfs");
 	const status = <p role="status" />;
+	const storageStatus = <p role="status" />;
 	const log = <pre className="rootfs-log" hidden />;
 	const button = (
 		<button type="button" className="button" onclick={install}>
 			Install
 		</button>
+	);
+	const storageButton = (
+		<button
+			type="button"
+			className="button"
+			onclick={requestStorageAccess}
+		/>
+	);
+	const storageSection = (
+		<div>
+			<p>{strings["all files access"] || "All files access"}</p>
+			{storageStatus}
+			{storageButton}
+		</div>
 	);
 	let installing = false;
 
@@ -21,6 +42,7 @@ export default function Rootfs() {
 			</p>
 			{status}
 			{button}
+			{storageSection}
 			{log}
 		</main>
 	);
@@ -29,7 +51,35 @@ export default function Rootfs() {
 	actionStack.push({ id: "rootfs", action: page.hide });
 	app.append(page);
 	void refresh();
+	void refreshStorage();
 	return page;
+
+	async function refreshStorage() {
+		if (!isAllFilesAccessSupported()) {
+			storageSection.hidden = true;
+			return;
+		}
+		storageSection.hidden = false;
+		const declared = await isManageExternalStorageDeclared();
+		const granted = declared && (await hasAllFilesAccess());
+		storageStatus.textContent = !declared
+			? strings["all files access unsupported"] || "Not supported"
+			: granted
+				? strings["all files access granted"] || "Granted"
+				: strings["all files access denied"] || "Not granted";
+		storageButton.textContent = granted
+			? strings["open settings"] || "Open settings"
+			: strings["grant access"] || "Grant access";
+	}
+
+	async function requestStorageAccess() {
+		await openAllFilesAccessSettings();
+		const onResume = () => {
+			document.removeEventListener("resume", onResume);
+			void refreshStorage();
+		};
+		document.addEventListener("resume", onResume);
+	}
 
 	async function refresh() {
 		try {

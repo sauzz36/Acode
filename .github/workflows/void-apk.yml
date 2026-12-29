@@ -42,6 +42,21 @@ jobs:
       - name: Select paid package
         run: npm pkg set androidPackageId=com.foxdebug.acode
 
+      - name: Configure debug signing
+        run: |
+          cat > build.json <<'EOF'
+          {
+            "android": {
+              "debug": {
+                "keystore": "debug.keystore",
+                "storePassword": "android",
+                "alias": "androiddebugkey",
+                "password": "android"
+              }
+            }
+          }
+          EOF
+
       - name: Build debug APK
         run: npm run build -- dev apk
 
