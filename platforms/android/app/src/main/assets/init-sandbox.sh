@@ -23,6 +23,13 @@ if [ -z "$SANDBOX_ROOT" ] || [ ! -e "$SANDBOX_ROOT/bin/sh" -a ! -e "$SANDBOX_ROO
 fi
 if [ -z "$SANDBOX_ROOT" ]; then
     SANDBOX_ROOT=$PREFIX/void
+    for candidate in "$PREFIX"/distros/*/rootfs; do
+        [ -e "$candidate" ] || continue
+        echo "acode-sandbox: rejected $candidate bin/sh=$([ -e "$candidate/bin/sh" ] && echo yes || echo no) usr/bin/sh=$([ -e "$candidate/usr/bin/sh" ] && echo yes || echo no)" >&2
+    done
+    echo "acode-sandbox: config=${active_distro:-none} fallback=$SANDBOX_ROOT" >&2
+else
+    echo "acode-sandbox: root=$SANDBOX_ROOT" >&2
 fi
 mkdir -p "$SANDBOX_ROOT/tmp"
 export VOID_ROOT=$SANDBOX_ROOT
