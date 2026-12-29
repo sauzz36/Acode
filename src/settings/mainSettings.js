@@ -15,6 +15,7 @@ import { showPrivacyOptions, subscribePrivacyState } from "lib/startAd";
 import appIconSetting, { preloadAppIconSetting } from "pages/appIconSetting";
 import Changelog from "pages/changelog/changelog";
 import plugins from "pages/plugins";
+import rootfs from "pages/rootfs";
 import Sponsors from "pages/sponsors";
 import themeSetting from "pages/themeSetting";
 import helpers from "utils/helpers";
@@ -108,6 +109,16 @@ export default function mainSettings() {
 				"Language servers",
 			icon: "zap",
 			info: strings["settings-info-main-lsp-settings"],
+			category: categories.tools,
+			chevron: true,
+		},
+		{
+			key: "rootfs",
+			text: strings["rootfs"] || "rootfs",
+			icon: "square-terminal",
+			info:
+				strings["settings-info-main-rootfs"] ||
+				"Linux root filesystem used by sandboxed commands and plugins",
 			category: categories.tools,
 			chevron: true,
 		},
@@ -276,6 +287,10 @@ export default function mainSettings() {
 
 			case "formatter":
 				formatterSettings();
+				break;
+
+			case "rootfs":
+				rootfs();
 				break;
 
 			case "editSettings": {

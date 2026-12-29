@@ -45,11 +45,12 @@ class Executor {
 			[command],
 		);
 	}
-	start(
+	async start(
 		command: string,
 		onData: OutputListener,
 		alpine = false,
 	): Promise<string> {
+		if (alpine) await ensureAlpineEnvironment();
 		return new Promise((resolve, reject) => {
 			let first = true;
 			exec(
@@ -100,7 +101,8 @@ class Executor {
 	stopService() {
 		return this.call<string>("stopService");
 	}
-	execute(command: string, alpine = false) {
+	async execute(command: string, alpine = false) {
+		if (alpine) await ensureAlpineEnvironment();
 		return this.call<string>("exec", [command, String(alpine)]);
 	}
 	loadLibrary(path: string) {
@@ -109,6 +111,20 @@ class Executor {
 	setProotDebug(enabled: boolean) {
 		return this.call<string>("setProotDebug", [enabled]);
 	}
+}
+
+let alpineInstall: Promise<boolean> | null = null;
+
+async function ensureAlpineEnvironment() {
+	const { default: Terminal } = await import("./Terminal");
+	if (await Terminal.isInstalled()) return;
+	alpineInstall ??= Terminal.install(
+		(message) => console.log("[alpine-install]", message),
+		(error) => console.error("[alpine-install]", error),
+	).finally(() => {
+		alpineInstall = null;
+	});
+	await alpineInstall;
 }
 
 export default Object.assign(new Executor(), {
